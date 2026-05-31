@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yo Cafe — Fresh. Natural. Yours.</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+  // ── EMAILJS CONFIG ──
+  // TO ACTIVATE:
+  // 1. Go to https://emailjs.com and create a free account
+  // 2. Add a Gmail service → copy your Service ID → replace YOUR_SERVICE_ID below
+  // 3. Create two email templates (see comments below) → replace template IDs
+  // 4. Go to Account → API Keys → copy your Public Key → replace YOUR_PUBLIC_KEY
+  const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';   // from EmailJS Account > API Keys
+  const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';   // from EmailJS Email Services
+  const EMAILJS_ORDER_TPL   = 'template_order';    // template for new order notification to admin
+  const EMAILJS_WELCOME_TPL = 'template_welcome';  // template for subscriber welcome email
+  const ADMIN_EMAIL         = 'your@gmail.com';    // YOUR Gmail that receives order alerts
+
+  // ORDER TEMPLATE variables to use inside EmailJS:
+  // {{order_ref}}  {{customer_name}}  {{customer_phone}}
+  // {{address}}  {{items}}  {{total}}  {{note}}
+
+  // WELCOME TEMPLATE variables:
+  // {{subscriber_email}}
+
+  window.addEventListener('load', () => {
+    if(EMAILJS_PUBLIC_KEY !== 'YOUR_PUBLIC_KEY'){
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    }
+  });
+</script>
+<style>
+:root{--green:#1a6b3c;--green-light:#2d9655;--green-pale:#e8f5ee;--green-mid:#4caf78;--white:#fff;--cream:#faf8f4;--gray:#6b7280;--dark:#111a14;--border:#d1e8d9;--red:#e53e3e;--amber:#d69e2e;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--dark);}
+.hidden{display:none!important;}
+.btn-primary{background:var(--green);color:#fff;border:none;padding:12px 28px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:.2s;}
+.btn-primary:hover{background:var(--green-light);transform:translateY(-1px);}
+.btn-outline{background:transparent;color:var(--green);border:2px solid var(--green);padding:10px 26px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:.2s;}
+.btn-outline:hover{background:var(--green-pale);}
+.tag{background:var(--green-pale);color:var(--green);font-size:12px;font-weight:600;padding:4px 12px;border-radius:50px;display:inline-block;}
+.section-title{font-family:'Playfair Display',serif;font-size:clamp(26px,4vw,40px);font-weight:900;color:var(--dark);line-height:1.2;}
+.section-sub{color:var(--gray);font-size:15px;line-height:1.7;margin-top:10px;}
+
+/* STATUS BAR */
+.status-bar{background:var(--green);color:#fff;text-align:center;font-size:13px;padding:9px;font-weight:500;position:relative;z-index:1001;}
+.status-closed{background:#e53e3e;}
+
+/* NAV */
+nav{position:sticky;top:0;left:0;right:0;z-index:1000;background:rgba(250,248,244,.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 5%;height:64px;display:flex;align-items:center;justify-content:space-between;}
+.nav-logo{font-family:'Playfair Display',serif;font-size:22px;font-weight:900;color:var(--green);cursor:pointer;flex-shrink:0;}
+.nav-right{display:flex;gap:10px;align-items:center;}
+.nav-cart{position:relative;cursor:pointer;background:var(--green-pale);border:none;padding:8px 14px;border-radius:50px;font-size:14px;font-weight:600;color:var(--green);display:flex;align-items:center;gap:6px;}
+.cart-count{background:var(--green);color:#fff;font-size:11px;font-weight:700;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+
+/* HAMBURGER */
+.hamburger{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;gap:5px;padding:6px;}
+.hamburger span{display:block;width:24px;height:2px;background:var(--dark);border-radius:2px;transition:.3s;}
+.hamburger.open span:nth-child(1){transform:rotate(45deg) translate(5px,5px);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px);}
+
+/* DROPDOWN MENU */
+.nav-dropdown{position:absolute;top:64px;left:0;right:0;background:#fff;border-bottom:2px solid var(--border);box-shadow:0 8px 32px rgba(0,0,0,.08);z-index:999;transform:translateY(-10px);opacity:0;pointer-events:none;transition:.25s;}
+.nav-dropdown.open{transform:translateY(0);opacity:1;pointer-events:all;}
+.nav-dropdown ul{list-style:none;padding:16px 5%;}
+.nav-dropdown ul li a{display:block;padding:13px 0;font-size:16px;font-weight:500;color:var(--dark);text-decoration:none;border-bottom:1px solid var(--border);cursor:pointer;transition:.2s;}
+.nav-dropdown ul li:last-child a{border-bottom:none;}
+.nav-dropdown ul li a:hover{color:var(--green);padding-left:8px;}
+.nav-dropdown .drop-auth{display:flex;gap:10px;padding:16px 0 8px;}
+
+/* PAGES */
+.page{display:none;min-height:100vh;}
+.page.active{display:block;}
+
+/* HERO */
+.hero{min-height:92vh;background:linear-gradient(140deg,var(--dark) 0%,#1a3d25 55%,var(--green) 100%);display:flex;align-items:center;padding:60px 5%;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;top:-120px;right:-80px;width:550px;height:550px;border-radius:50%;background:radial-gradient(circle,rgba(44,150,85,.25),transparent 70%);}
+.hero-content{max-width:560px;z-index:1;}
+.hero-badge{background:rgba(255,255,255,.12);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:600;padding:6px 18px;border-radius:50px;display:inline-block;margin-bottom:22px;letter-spacing:.4px;}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(38px,6vw,68px);font-weight:900;color:#fff;line-height:1.1;margin-bottom:18px;}
+.hero h1 span{color:var(--green-mid);}
+.hero p{color:rgba(255,255,255,.8);font-size:17px;line-height:1.7;margin-bottom:32px;}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;}
+.hero-btns .btn-primary{padding:14px 32px;font-size:16px;}
+.btn-ghost{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);color:#fff;padding:12px 28px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:.2s;}
+.btn-ghost:hover{background:rgba(255,255,255,.2);}
+.hours-pill{margin-top:28px;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.9);font-size:13px;padding:8px 18px;border-radius:50px;}
+.hours-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+.hero-img-blob{position:absolute;right:5%;top:50%;transform:translateY(-50%);width:min(42vw,460px);height:min(42vw,460px);border-radius:30% 70% 70% 30%/30% 30% 70% 70%;overflow:hidden;background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(44,150,85,.15));border:2px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:90px;}
+
+/* SECTION */
+.section{padding:72px 5%;}
+.section-header{text-align:center;margin-bottom:48px;}
+
+/* MENU CARDS */
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px;}
+.menu-card{background:#fff;border-radius:20px;overflow:hidden;border:1px solid var(--border);transition:.3s;cursor:pointer;}
+.menu-card:hover{transform:translateY(-5px);box-shadow:0 18px 36px rgba(26,107,60,.1);}
+.menu-card.inactive{opacity:.5;pointer-events:none;}
+.menu-img{width:100%;height:170px;display:flex;align-items:center;justify-content:center;font-size:56px;background:linear-gradient(135deg,var(--green-pale),#d4eddf);}
+.menu-info{padding:14px 16px;}
+.menu-info h3{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;margin-bottom:4px;}
+.menu-info .menu-desc-short{color:var(--gray);font-size:13px;margin-bottom:10px;line-height:1.5;}
+.menu-footer{display:flex;justify-content:space-between;align-items:center;}
+.price{font-weight:700;font-size:16px;color:var(--green);}
+.add-btn{background:var(--green);color:#fff;border:none;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;}
+.add-btn:hover{background:var(--green-light);transform:scale(1.1);}
+.unavailable-badge{background:#fee2e2;color:#b91c1c;font-size:11px;font-weight:600;padding:3px 10px;border-radius:50px;}
+
+/* ITEM DETAIL MODAL */
+.item-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:3000;display:none;align-items:center;justify-content:center;padding:20px;}
+.item-modal-overlay.open{display:flex;}
+.item-modal{background:#fff;border-radius:24px;width:min(560px,100%);max-height:90vh;overflow-y:auto;}
+.item-modal-img{width:100%;height:220px;display:flex;align-items:center;justify-content:center;font-size:90px;background:linear-gradient(135deg,var(--green-pale),#d4eddf);}
+.item-modal-body{padding:24px;}
+.item-modal-body h2{font-family:'Playfair Display',serif;font-size:24px;font-weight:900;margin-bottom:8px;}
+.item-modal-body .cat-tag{margin-bottom:14px;}
+.item-modal-body .full-desc{color:var(--gray);font-size:15px;line-height:1.7;margin-bottom:16px;}
+.health-section{background:var(--green-pale);border-radius:12px;padding:14px 16px;margin-bottom:16px;}
+.health-section h4{font-size:14px;font-weight:600;color:var(--green);margin-bottom:8px;}
+.health-section p{font-size:13px;color:var(--dark);line-height:1.6;}
+.item-modal-footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px;}
+.item-modal-footer .price{font-size:22px;}
+
+/* PROCESS */
+.process-steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:28px;}
+.process-card{background:#fff;border-radius:20px;padding:28px 22px;border:1px solid var(--border);position:relative;}
+.process-num{position:absolute;top:20px;right:20px;font-size:40px;font-weight:900;color:var(--green-pale);font-family:'Playfair Display',serif;}
+.process-icon{font-size:36px;margin-bottom:14px;}
+.process-card h3{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:10px;}
+.process-card p{color:var(--gray);font-size:14px;line-height:1.7;}
+
+/* EVENTS */
+.events-box{background:linear-gradient(135deg,var(--green),#1a3d25);border-radius:24px;padding:48px;color:#fff;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;}
+.events-box h2{font-family:'Playfair Display',serif;font-size:30px;font-weight:900;margin-bottom:12px;}
+.events-box p{color:rgba(255,255,255,.8);line-height:1.7;font-size:15px;}
+.events-form input,.events-form select,.events-form textarea{width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:12px 16px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;margin-bottom:10px;outline:none;}
+.events-form input::placeholder,.events-form textarea::placeholder{color:rgba(255,255,255,.5);}
+.events-form select option{background:#1a3d25;}
+
+/* TESTIMONIALS */
+.testi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px;}
+.testi-card{background:#fff;border-radius:18px;padding:22px;border:1px solid var(--border);}
+.testi-stars{color:#f59e0b;font-size:13px;margin-bottom:10px;}
+.testi-text{font-size:14px;color:var(--gray);line-height:1.7;margin-bottom:14px;font-style:italic;}
+.testi-author{display:flex;align-items:center;gap:10px;}
+.testi-avatar{width:36px;height:36px;border-radius:50%;background:var(--green-pale);display:flex;align-items:center;justify-content:center;font-size:16px;}
+.testi-name{font-weight:600;font-size:14px;}
+.testi-tag{font-size:12px;color:var(--gray);}
+
+/* NEWSLETTER */
+.newsletter-box{background:var(--green-pale);border-radius:22px;padding:48px;text-align:center;}
+.newsletter-form{display:flex;gap:12px;max-width:440px;margin:22px auto 0;}
+.newsletter-form input{flex:1;padding:13px 20px;border-radius:50px;border:2px solid var(--border);font-family:'DM Sans',sans-serif;font-size:14px;background:#fff;outline:none;}
+.newsletter-form input:focus{border-color:var(--green);}
+
+/* FOOTER */
+footer{background:var(--dark);color:#fff;padding:56px 5% 28px;}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:36px;margin-bottom:36px;}
+.footer-brand p{color:rgba(255,255,255,.55);font-size:14px;line-height:1.7;margin-top:10px;}
+.footer-col h4{font-weight:600;font-size:14px;margin-bottom:14px;color:rgba(255,255,255,.9);}
+.footer-col a{display:block;color:rgba(255,255,255,.55);font-size:14px;text-decoration:none;margin-bottom:8px;cursor:pointer;transition:.2s;}
+.footer-col a:hover{color:var(--green-mid);}
+.footer-bottom{border-top:1px solid rgba(255,255,255,.1);padding-top:22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+.footer-bottom p{color:rgba(255,255,255,.4);font-size:13px;}
+.social-btn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:.2s;text-decoration:none;color:#fff;}
+.social-btn:hover{background:var(--green);}
+
+/* PAGE HEADER */
+.page-header{background:linear-gradient(140deg,var(--dark),#1a3d25,var(--green));padding:56px 5% 36px;color:#fff;}
+.page-header h1{font-family:'Playfair Display',serif;font-size:40px;font-weight:900;}
+.page-header p{color:rgba(255,255,255,.75);margin-top:8px;}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;padding:22px 5%;background:#fff;border-bottom:1px solid var(--border);}
+.filter-btn{padding:8px 20px;border-radius:50px;border:2px solid var(--border);background:#fff;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:.2s;}
+.filter-btn.active,.filter-btn:hover{background:var(--green);color:#fff;border-color:var(--green);}
+.menu-page-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;padding:36px 5%;}
+
+/* CART */
+.cart-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;display:none;}
+.cart-overlay.open{display:block;}
+.cart-drawer{position:fixed;right:0;top:0;bottom:0;width:min(400px,100vw);background:#fff;z-index:2001;transform:translateX(100%);transition:.3s;display:flex;flex-direction:column;}
+.cart-drawer.open{transform:translateX(0);}
+.cart-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.cart-header h3{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;}
+.close-btn{background:none;border:none;font-size:20px;cursor:pointer;color:var(--gray);}
+.cart-items-list{flex:1;overflow-y:auto;padding:18px 22px;}
+.cart-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.cart-item-img{width:56px;height:56px;border-radius:10px;background:var(--green-pale);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;}
+.cart-item-info{flex:1;}
+.cart-item-info h4{font-size:14px;font-weight:600;margin-bottom:4px;}
+.qty-ctrl{display:flex;align-items:center;gap:8px;margin-top:6px;}
+.qty-btn{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:14px;}
+.qty-num{font-size:14px;font-weight:600;min-width:18px;text-align:center;}
+.cart-item-price{font-weight:700;color:var(--green);font-size:14px;white-space:nowrap;}
+.cart-empty{text-align:center;padding:50px 20px;color:var(--gray);}
+.cart-footer{padding:18px 22px;border-top:1px solid var(--border);}
+.cart-total{display:flex;justify-content:space-between;font-size:16px;font-weight:700;margin-bottom:14px;}
+
+/* CHECKOUT */
+.checkout-layout{display:grid;grid-template-columns:1fr 360px;gap:28px;padding:36px 5%;}
+.form-section{background:#fff;border-radius:16px;padding:22px;margin-bottom:18px;border:1px solid var(--border);}
+.form-section h3{font-size:15px;font-weight:600;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;background:#fff;transition:.2s;outline:none;}
+.form-group input:focus,.form-group select:focus{border-color:var(--green);}
+.pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.pay-method{border:2px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:.2s;text-align:center;}
+.pay-method.selected{border-color:var(--green);background:var(--green-pale);}
+.pay-method .icon{font-size:22px;margin-bottom:6px;}
+.pay-method p{font-size:13px;font-weight:600;}
+.account-box{background:var(--green-pale);border-radius:12px;padding:14px;margin-top:10px;}
+.acct-num{font-size:22px;font-weight:700;color:var(--green);letter-spacing:2px;margin:6px 0;}
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:24px;text-align:center;cursor:pointer;transition:.2s;margin-top:12px;}
+.upload-zone:hover{border-color:var(--green);background:var(--green-pale);}
+.order-summary-card{background:#fff;border-radius:16px;padding:22px;border:1px solid var(--border);position:sticky;top:80px;}
+.order-summary-card h3{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:14px;}
+.summary-item{display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--border);}
+.summary-total{display:flex;justify-content:space-between;font-size:16px;font-weight:700;padding-top:10px;}
+.wa-btn{background:#25d366;color:#fff;border:none;padding:13px;width:100%;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;transition:.2s;}
+.wa-btn:hover{background:#1fba5a;}
+
+/* AUTH */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;background:linear-gradient(135deg,var(--green-pale),var(--cream));}
+.auth-card{background:#fff;border-radius:24px;padding:38px;width:min(500px,100%);border:1px solid var(--border);box-shadow:0 16px 48px rgba(26,107,60,.08);}
+.auth-logo{font-family:'Playfair Display',serif;font-size:24px;font-weight:900;color:var(--green);text-align:center;margin-bottom:6px;}
+.auth-sub{text-align:center;color:var(--gray);font-size:14px;margin-bottom:24px;}
+.auth-tabs{display:flex;background:var(--green-pale);border-radius:50px;padding:4px;margin-bottom:22px;}
+.auth-tab{flex:1;padding:9px;text-align:center;border-radius:50px;font-size:14px;font-weight:600;cursor:pointer;transition:.2s;color:var(--gray);}
+.auth-tab.active{background:var(--green);color:#fff;}
+.form-divider{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--gray);font-size:13px;}
+.form-divider::before,.form-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.auth-link{text-align:center;font-size:14px;color:var(--gray);margin-top:14px;}
+.auth-link span{color:var(--green);font-weight:600;cursor:pointer;}
+.radio-group{display:flex;gap:18px;margin-top:8px;}
+.radio-option{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;}
+.radio-option input{accent-color:var(--green);}
+.pref-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.chip{padding:6px 14px;border-radius:50px;border:2px solid var(--border);font-size:13px;cursor:pointer;transition:.2s;}
+.chip.selected{background:var(--green);color:#fff;border-color:var(--green);}
+
+/* DASHBOARD LAYOUT */
+.dash-layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 64px);}
+.sidebar{background:var(--dark);color:#fff;padding:0;position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto;display:flex;flex-direction:column;}
+.sidebar-user{padding:20px 20px 18px;border-bottom:1px solid rgba(255,255,255,.08);}
+.sb-avatar{width:48px;height:48px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px;}
+.sidebar-user h4{font-size:15px;font-weight:600;}
+.sidebar-user p{font-size:12px;color:rgba(255,255,255,.45);margin-top:2px;}
+.sb-nav{padding:12px 0;flex:1;}
+.sb-item{display:flex;align-items:center;gap:12px;padding:12px 20px;font-size:14px;font-weight:500;cursor:pointer;transition:.2s;color:rgba(255,255,255,.65);border-left:3px solid transparent;}
+.sb-item:hover,.sb-item.active{background:rgba(255,255,255,.07);color:#fff;}
+.sb-item.active{border-left-color:var(--green-mid);}
+.sb-item .icon{font-size:17px;width:22px;}
+.dash-content{padding:28px;background:var(--cream);}
+.dash-header{margin-bottom:24px;}
+.dash-header h2{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;}
+.dash-header p{color:var(--gray);font-size:14px;margin-top:4px;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:24px;}
+.stat-card{background:#fff;border-radius:14px;padding:18px;border:1px solid var(--border);}
+.stat-icon{font-size:22px;margin-bottom:10px;}
+.stat-value{font-size:26px;font-weight:700;color:var(--green);}
+.stat-label{font-size:12px;color:var(--gray);margin-top:3px;}
+.table-wrap{background:#fff;border-radius:14px;border:1px solid var(--border);overflow:hidden;margin-bottom:20px;}
+.table-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.table-head h3{font-size:15px;font-weight:600;}
+table{width:100%;border-collapse:collapse;}
+th{background:var(--green-pale);padding:11px 14px;text-align:left;font-size:12px;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:.4px;}
+td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+.badge{padding:3px 10px;border-radius:50px;font-size:12px;font-weight:600;}
+.badge-pending{background:#fff7ed;color:#c2410c;}
+.badge-confirmed{background:#f0fdf4;color:#15803d;}
+.badge-delivered{background:#eff6ff;color:#1d4ed8;}
+.badge-done{background:#f3f4f6;color:#374151;}
+.badge-active{background:#f0fdf4;color:#15803d;}
+.badge-inactive{background:#fee2e2;color:#b91c1c;}
+.dash-panel{display:none;}
+.dash-panel.active{display:block;}
+.export-btn{background:var(--green-pale);color:var(--green);border:1px solid var(--border);padding:7px 16px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;}
+.select-status{border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;background:#fff;}
+
+/* PROFILE CARD */
+.profile-card{background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;max-width:560px;}
+.profile-banner{height:100px;background:linear-gradient(135deg,var(--green),#1a3d25);}
+.profile-avatar-row{padding:0 24px;margin-top:-36px;display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px;}
+.profile-big-avatar{width:72px;height:72px;border-radius:50%;background:var(--green);border:4px solid #fff;display:flex;align-items:center;justify-content:center;font-size:30px;}
+.profile-body{padding:0 24px 24px;}
+.profile-name{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;}
+.profile-handle{color:var(--gray);font-size:13px;margin-top:2px;}
+.profile-stats-row{display:flex;gap:24px;margin:16px 0;padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.profile-stat{text-align:center;}
+.profile-stat-val{font-size:18px;font-weight:700;color:var(--green);}
+.profile-stat-lbl{font-size:11px;color:var(--gray);}
+.profile-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.profile-info-item label{font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;}
+.profile-info-item p{font-size:14px;font-weight:500;margin-top:2px;}
+.edit-profile-section{background:#fff;border-radius:16px;border:1px solid var(--border);padding:22px;margin-top:18px;max-width:560px;}
+.edit-profile-section h3{font-size:15px;font-weight:600;margin-bottom:16px;}
+
+/* ADMIN SPECIFIC */
+.revenue-tabs{display:flex;gap:8px;margin-bottom:14px;}
+.rev-tab{padding:7px 16px;border-radius:50px;border:2px solid var(--border);font-size:13px;font-weight:600;cursor:pointer;transition:.2s;background:#fff;}
+.rev-tab.active{background:var(--green);color:#fff;border-color:var(--green);}
+.toggle-active{background:none;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.toggle-active.on{background:#f0fdf4;color:#15803d;border-color:#86efac;}
+.toggle-active.off{background:#fee2e2;color:#b91c1c;border-color:#fca5a5;}
+
+/* ORDER MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:4000;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:22px;padding:30px;width:min(480px,100%);max-height:85vh;overflow-y:auto;}
+.modal h3{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:16px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--dark);color:#fff;padding:13px 24px;border-radius:50px;font-size:14px;font-weight:500;z-index:9999;transition:.3s;box-shadow:0 8px 28px rgba(0,0,0,.2);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.success{background:var(--green);}
+.toast.error{background:var(--red);}
+
+@media(max-width:900px){
+  .dash-layout{grid-template-columns:1fr;}
+  .sidebar{position:relative;top:0;height:auto;flex-direction:row;overflow-x:auto;}
+  .sidebar-user{display:none;}
+  .sb-nav{display:flex;padding:0;flex-direction:row;}
+  .sb-item{flex-direction:column;padding:10px 14px;font-size:10px;gap:3px;text-align:center;border-left:none;border-bottom:3px solid transparent;white-space:nowrap;}
+  .sb-item.active{border-bottom-color:var(--green-mid);background:rgba(255,255,255,.07);}
+  .checkout-layout{grid-template-columns:1fr;}
+  .events-box{grid-template-columns:1fr;}
+  .footer-grid{grid-template-columns:1fr 1fr;}
+  .hero-img-blob{display:none;}
+  .form-row{grid-template-columns:1fr;}
+}
+@media(max-width:600px){
+  .footer-grid{grid-template-columns:1fr;}
+  .newsletter-form{flex-direction:column;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- STATUS BAR -->
+<div id="status-bar" class="status-bar">🟢 We're open! Order now — closes at 9PM tonight.</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="showPage('home')">Yo Cafe 🌿</div>
+  <div class="nav-right">
+    <button class="nav-cart" onclick="toggleCart()">🛒 Cart <span class="cart-count" id="cart-count">0</span></button>
+    <button class="btn-primary hidden" id="nav-dash-btn" style="padding:9px 18px;font-size:14px;">Dashboard</button>
+    <button class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- DROPDOWN NAV -->
+<div class="nav-dropdown" id="nav-dropdown">
+  <ul>
+    <li><a onclick="navGo('home')">🏠 Home</a></li>
+    <li><a onclick="navGo('menu')">🍓 Menu</a></li>
+    <li><a onclick="navGoSection('process')">🌿 Our Process</a></li>
+    <li><a onclick="navGoSection('events')">🎪 Events & Bookings</a></li>
+    <li><a onclick="navGoSection('contact')">📬 Contact</a></li>
+  </ul>
+  <div class="drop-auth" style="padding:0 5% 16px;display:flex;gap:10px;" id="drop-auth-area">
+    <button class="btn-primary" onclick="showPage('login');closeMenu()" style="flex:1;padding:12px;">Sign In</button>
+    <button class="btn-outline" onclick="switchAuthTab('register');showPage('login');closeMenu()" style="flex:1;padding:10px;">Register</button>
+  </div>
+</div>
+
+<!-- CART DRAWER -->
+<div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+<div class="cart-drawer" id="cart-drawer">
+  <div class="cart-header">
+    <h3>Your Cart 🛒</h3>
+    <button class="close-btn" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items-list" id="cart-items-list">
+    <div class="cart-empty"><div style="font-size:44px;margin-bottom:12px">🧺</div><p>Your cart is empty</p></div>
+  </div>
+  <div class="cart-footer" id="cart-footer" style="display:none">
+    <div class="cart-total"><span>Total</span><span id="cart-total-price">₦0</span></div>
+    <button class="btn-primary" onclick="goCheckout()" style="width:100%;padding:13px">Proceed to Checkout →</button>
+  </div>
+</div>
+
+<!-- ITEM DETAIL MODAL -->
+<div class="item-modal-overlay" id="item-modal-overlay" onclick="closeItemModal(event)">
+  <div class="item-modal" id="item-modal" onclick="event.stopPropagation()">
+    <div class="item-modal-img" id="item-modal-img"></div>
+    <div class="item-modal-body">
+      <h2 id="item-modal-name"></h2>
+      <span class="tag cat-tag" id="item-modal-cat"></span>
+      <p class="full-desc" id="item-modal-desc" style="margin-top:12px"></p>
+      <div class="health-section">
+        <h4>💚 Health Benefits</h4>
+        <p id="item-modal-health"></p>
+      </div>
+      <div class="item-modal-footer">
+        <span class="price" id="item-modal-price"></span>
+        <button class="btn-primary" id="item-modal-add-btn">Add to Cart</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER SUCCESS MODAL -->
+<div class="modal-overlay" id="order-modal">
+  <div class="modal">
+    <div style="font-size:48px;text-align:center;margin-bottom:14px">🎉</div>
+    <h3 style="text-align:center">Order Placed!</h3>
+    <p style="color:var(--gray);font-size:15px;line-height:1.7;margin-bottom:18px;text-align:center">Your order has been received and the admin has been notified via WhatsApp. Track it in your dashboard.</p>
+    <div style="background:var(--green-pale);border-radius:12px;padding:14px;text-align:center;margin-bottom:20px">
+      <div style="font-size:12px;color:var(--gray)">Order Reference</div>
+      <div style="font-size:22px;font-weight:700;color:var(--green)" id="order-ref-num">#YC001</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn-primary" onclick="closeModal('order-modal');showPage('dashboard')" style="flex:1;padding:13px">View Dashboard</button>
+      <button class="btn-outline" onclick="closeModal('order-modal')" style="flex:1;padding:11px">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ HOME ═══════════════ -->
+<div id="page-home" class="page active">
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-badge">🌿 Fresh. Natural. Handcrafted.</div>
+      <h1>Taste the<br><span>Goodness</span><br>of Nature</h1>
+      <p>Freshly crafted parfaits, Greek yogurt bowls, granola, mocktails, cocktails and more — made daily from real, natural ingredients.</p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="showPage('menu')">Order Now 🍓</button>
+        <button class="btn-ghost" onclick="scrollToSection('process')">Our Process</button>
+      </div>
+      <div class="hours-pill"><div class="hours-dot"></div> Open Mon–Sun · 8AM – 9PM</div>
+    </div>
+    <div class="hero-img-blob">🥤</div>
+  </section>
+
+  <!-- FEATURED MENU -->
+  <section class="section" style="background:#fff">
+    <div class="section-header">
+      <span class="tag">Our Favourites</span>
+      <h2 class="section-title" style="margin-top:10px">What We're Known For</h2>
+      <p class="section-sub">From silky parfaits to vibrant cocktails — something for every mood.</p>
+    </div>
+    <div class="menu-grid" id="featured-items"></div>
+    <div style="text-align:center;margin-top:32px">
+      <button class="btn-primary" onclick="showPage('menu')">View Full Menu →</button>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section class="section" id="process">
+    <div class="section-header">
+      <span class="tag">How We Do It</span>
+      <h2 class="section-title" style="margin-top:10px">Our Process</h2>
+      <p class="section-sub">Every item at Yo Cafe is born from a deep commitment to real food, honest ingredients, and genuine care.</p>
+    </div>
+    <div class="process-steps">
+      <div class="process-card">
+        <div class="process-num">01</div>
+        <div class="process-icon">🌱</div>
+        <h3>Sourced from Nature</h3>
+        <p>We begin with the best — whole fruits, natural dairy, raw oats, and herbs sourced fresh. No concentrates, no artificial enhancers. What you taste is exactly what it is: nature, unmodified.</p>
+      </div>
+      <div class="process-card">
+        <div class="process-num">02</div>
+        <div class="process-icon">👩‍🍳</div>
+        <h3>Made by Hand, Every Day</h3>
+        <p>Every parfait, yogurt bowl, granola batch, and cocktail is prepared fresh each day by our founder. Nothing sits overnight. Nothing is pre-packaged. Your order is made for you, on the day you order.</p>
+      </div>
+      <div class="process-card">
+        <div class="process-num">03</div>
+        <div class="process-icon">🔬</div>
+        <h3>Quality You Can Taste</h3>
+        <p>Before any item leaves our kitchen, it goes through a simple but serious check: does it look right? Does it taste right? Does it feel right? If the answer is not an immediate yes, we start again.</p>
+      </div>
+      <div class="process-card">
+        <div class="process-num">04</div>
+        <div class="process-icon">📦</div>
+        <h3>Packed with Intention</h3>
+        <p>We pack every order with care — clean, sealed, and presentable. Whether it's a single shot or a full parfait spread for an event, it arrives looking as good as it tastes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVENTS -->
+  <section class="section" style="background:#fff" id="events">
+    <div class="section-header">
+      <span class="tag">We Show Up</span>
+      <h2 class="section-title" style="margin-top:10px">Events & Collaborations</h2>
+      <p class="section-sub">We've had stands at trade fairs, pop-ups, and branded events. Want us at yours?</p>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-bottom:40px">
+      <div style="background:#fff;border:1px solid var(--border);border-radius:50px;padding:10px 22px;font-weight:600;font-size:14px;color:var(--gray)">🏪 Lagos Trade Fair</div>
+      <div style="background:#fff;border:1px solid var(--border);border-radius:50px;padding:10px 22px;font-weight:600;font-size:14px;color:var(--gray)">🎉 Pop-Up Lagos</div>
+      <div style="background:#fff;border:1px solid var(--border);border-radius:50px;padding:10px 22px;font-weight:600;font-size:14px;color:var(--gray)">🌿 Wellness Weekend</div>
+      <div style="background:#fff;border:1px solid var(--border);border-radius:50px;padding:10px 22px;font-weight:600;font-size:14px;color:var(--gray)">🎪 Food & Lifestyle Expo</div>
+    </div>
+    <div class="events-box">
+      <div>
+        <h2>Book Yo Cafe for Your Event 🎪</h2>
+        <p>Want us to set up a stand at your event, or placing a bulk order? We offer 5% off all bulk orders. Fill in the form and we'll reach out within 24 hours.</p>
+        <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:flex-start;gap:12px"><span style="font-size:20px">📍</span><div><strong>Lagos, Nigeria</strong><br><span style="color:rgba(255,255,255,.65);font-size:13px">Available for events across Lagos and surrounding areas</span></div></div>
+          <div style="display:flex;align-items:flex-start;gap:12px"><span style="font-size:20px">📦</span><div><strong>Bulk Orders</strong><br><span style="color:rgba(255,255,255,.65);font-size:13px">5% discount applies on all qualifying bulk orders</span></div></div>
+          <div style="display:flex;align-items:flex-start;gap:12px"><span style="font-size:20px">⚡</span><div><strong>24hr Response</strong><br><span style="color:rgba(255,255,255,.65);font-size:13px">We'll confirm and discuss details with you quickly</span></div></div>
+        </div>
+      </div>
+      <div class="events-form">
+        <input type="text" placeholder="Your Full Name">
+        <input type="text" placeholder="Event or Organisation Name">
+        <select><option value="">Type of Request</option><option>Event Stand / Pop-Up</option><option>Bulk Order (5% off)</option><option>Custom Partnership</option></select>
+        <input type="text" placeholder="Your WhatsApp Number">
+        <textarea placeholder="Tell us more — date, location, expected guests..." rows="4" style="resize:none"></textarea>
+        <button class="btn-primary" style="width:100%;padding:13px" onclick="showToast('Request sent! We\'ll reach out soon 🎉','success')">Send Request →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section class="section">
+    <div class="section-header">
+      <span class="tag">Love Notes</span>
+      <h2 class="section-title" style="margin-top:10px">What Our Customers Say</h2>
+    </div>
+    <div class="testi-grid">
+      <div class="testi-card"><div class="testi-stars">★★★★★</div><p class="testi-text">"The Greek yogurt bowl is absolutely divine. I order every weekend now — nothing in Lagos comes close to Yo Cafe!"</p><div class="testi-author"><div class="testi-avatar">👩</div><div><div class="testi-name">Adaeze O.</div><div class="testi-tag">Existing Customer</div></div></div></div>
+      <div class="testi-card"><div class="testi-stars">★★★★★</div><p class="testi-text">"We ordered for our office event and everyone was blown away. The mocktails were the highlight. Definitely ordering again!"</p><div class="testi-author"><div class="testi-avatar">👨</div><div><div class="testi-name">Tunde B.</div><div class="testi-tag">Bulk Order</div></div></div></div>
+      <div class="testi-card"><div class="testi-stars">★★★★★</div><p class="testi-text">"Love that everything is so fresh and natural. The granola is hands down the best I've ever tasted. Period."</p><div class="testi-author"><div class="testi-avatar">👩</div><div><div class="testi-name">Chisom A.</div><div class="testi-tag">New Customer</div></div></div></div>
+    </div>
+  </section>
+
+  <!-- NEWSLETTER -->
+  <section class="section" style="background:#fff" id="contact">
+    <div class="newsletter-box">
+      <span class="tag">Stay in the Loop</span>
+      <h2 class="section-title" style="margin-top:10px">Get Updates & Specials 📬</h2>
+      <p class="section-sub">New menu drops, seasonal specials, and exclusive deals — straight to your inbox.</p>
+      <div class="newsletter-form">
+        <input type="email" id="newsletter-email" placeholder="Enter your email address">
+        <button class="btn-primary" onclick="subscribeNewsletter()">Subscribe</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:900;color:var(--green-mid)">Yo Cafe 🌿</div>
+        <p>Fresh, natural, and handcrafted with love. Proudly serving Lagos since day one.</p>
+        <div style="display:flex;gap:10px;margin-top:14px">
+          <a class="social-btn" href="https://instagram.com/yocafe" target="_blank">📸</a>
+          <a class="social-btn" href="https://wa.me/2348135793935" target="_blank">💬</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Quick Links</h4>
+        <a onclick="showPage('menu')">Menu</a>
+        <a onclick="scrollToSection('process')">Our Process</a>
+        <a onclick="scrollToSection('events')">Events</a>
+        <a onclick="showPage('login')">My Account</a>
+      </div>
+      <div class="footer-col">
+        <h4>Opening Hours</h4>
+        <a>Monday – Sunday</a>
+        <a>8:00 AM – 9:00 PM</a>
+        <a style="margin-top:6px">📞 08135793935</a>
+      </div>
+      <div class="footer-col">
+        <h4>Find Us</h4>
+        <a>Lagos, Nigeria</a>
+        <a>Orders via WhatsApp</a>
+        <a>Bulk Orders Welcome</a>
+        <a>Event Bookings Open</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 Yo Cafe. All rights reserved.</p>
+      <p>Made with 🌿 in Lagos</p>
+    </div>
+  </footer>
+</div>
+
+<!-- ═══════════════ MENU PAGE ═══════════════ -->
+<div id="page-menu" class="page">
+  <div class="page-header">
+    <h1>Our Menu 🍓</h1>
+    <p>Fresh, natural, handcrafted daily — tap any item to learn more</p>
+  </div>
+  <div class="filter-bar" id="filter-bar"></div>
+  <div id="menu-page-grid" class="menu-page-grid"></div>
+</div>
+
+<!-- ═══════════════ CHECKOUT ═══════════════ -->
+<div id="page-checkout" class="page">
+  <div class="page-header">
+    <h1>Checkout 🧾</h1>
+    <p>Almost there — complete your delivery details and payment</p>
+  </div>
+  <div class="checkout-layout">
+    <div>
+      <div class="form-section">
+        <h3>📍 Delivery Details</h3>
+        <div class="form-row">
+          <div class="form-group"><label>Full Name</label><input type="text" id="co-name" placeholder="Your full name"></div>
+          <div class="form-group"><label>Phone Number</label><input type="tel" id="co-phone" placeholder="080XXXXXXXX"></div>
+        </div>
+        <div class="form-group"><label>Delivery Address</label><input type="text" id="co-address" placeholder="Full delivery address in Lagos"></div>
+        <div class="form-group"><label>Special Instructions</label><input type="text" id="co-note" placeholder="Any notes for us?"></div>
+      </div>
+      <div class="form-section">
+        <h3>💳 Payment Method</h3>
+        <div class="pay-methods">
+          <div class="pay-method selected" onclick="selectPayment('bank')" id="pm-bank"><div class="icon">🏦</div><p>Bank Transfer</p></div>
+          <div class="pay-method" onclick="selectPayment('whatsapp')" id="pm-wa"><div class="icon">💬</div><p>Order via WhatsApp</p></div>
+        </div>
+        <div id="bank-details">
+          <div class="account-box">
+            <p style="font-size:13px;color:var(--gray)">Transfer to this account:</p>
+            <div class="acct-num">0123456789</div>
+            <p style="font-size:14px;font-weight:600">Yo Cafe — GTBank</p>
+            <p style="font-size:12px;color:var(--gray);margin-top:4px">Use your name as payment reference</p>
+          </div>
+          <div class="upload-zone" onclick="document.getElementById('receipt-file').click()">
+            <div style="font-size:28px;margin-bottom:6px">📎</div>
+            <p style="font-size:14px;font-weight:600;margin-bottom:4px">Upload Payment Receipt</p>
+            <p style="font-size:12px;color:var(--gray)">JPG, PNG or PDF · Max 5MB</p>
+            <input type="file" id="receipt-file" style="display:none" accept="image/*,.pdf" onchange="handleReceipt(this)">
+          </div>
+          <div id="receipt-ok" style="display:none;margin-top:10px;background:var(--green-pale);padding:10px 14px;border-radius:8px;font-size:13px;color:var(--green);font-weight:600">✅ Receipt uploaded successfully!</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="order-summary-card">
+        <h3>Order Summary</h3>
+        <div id="co-items-list"></div>
+        <div class="summary-total"><span>Total</span><span id="co-total">₦0</span></div>
+        <button class="btn-primary" style="width:100%;padding:13px;margin-top:14px" onclick="placeOrder()">Place Order 🎉</button>
+        <button class="wa-btn" onclick="orderViaWA()">💬 Order via WhatsApp</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ LOGIN / REGISTER ═══════════════ -->
+<div id="page-login" class="page">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">Yo Cafe 🌿</div>
+      <div class="auth-sub">Sign in or create your account</div>
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</div>
+        <div class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Create Account</div>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="auth-login">
+        <div class="form-group"><label>Email</label><input type="email" id="l-email" placeholder="you@email.com"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="l-pass" placeholder="Your password"></div>
+        <button class="btn-primary" style="width:100%;padding:13px" onclick="doLogin()">Sign In →</button>
+        <div class="auth-link" style="margin-top:12px"><span onclick="showToast('Reset link sent to your email 📧','success')">Forgot password?</span></div>
+        <div class="form-divider">or</div>
+        <div class="auth-link">Admin? <span onclick="switchAuthTab('admin')">Admin Login →</span></div>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="auth-register" style="display:none">
+        <div class="form-row">
+          <div class="form-group"><label>First Name</label><input type="text" id="r-fname" placeholder="First name"></div>
+          <div class="form-group"><label>Last Name</label><input type="text" id="r-lname" placeholder="Last name"></div>
+        </div>
+        <div class="form-group"><label>Email Address</label><input type="email" id="r-email" placeholder="you@email.com"></div>
+        <div class="form-group"><label>Phone Number</label><input type="tel" id="r-phone" placeholder="080XXXXXXXX"></div>
+        <div class="form-group"><label>Your Area in Lagos</label><input type="text" id="r-location" placeholder="e.g. Lekki, Ikeja, Surulere"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="r-pass" placeholder="Create a strong password"></div>
+        <div class="form-group">
+          <label>Are you a new or existing customer?</label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="ctype" value="new" checked> New Customer</label>
+            <label class="radio-option"><input type="radio" name="ctype" value="existing"> Existing Customer</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>How did you hear about us?</label>
+          <select id="r-source"><option value="">Select...</option><option>Instagram</option><option>WhatsApp</option><option>Friend or Family</option><option>Event or Trade Fair</option><option>Google</option><option>Other</option></select>
+        </div>
+        <div class="form-group">
+          <label>Menu Preferences (pick all you like)</label>
+          <div class="pref-chips">
+            <div class="chip" onclick="toggleChip(this)">Parfait 🍧</div>
+            <div class="chip" onclick="toggleChip(this)">Yogurt 🥛</div>
+            <div class="chip" onclick="toggleChip(this)">Greek Yogurt 🍦</div>
+            <div class="chip" onclick="toggleChip(this)">Mocktail 🥤</div>
+            <div class="chip" onclick="toggleChip(this)">Cocktail 🍹</div>
+            <div class="chip" onclick="toggleChip(this)">Shots 🥃</div>
+            <div class="chip" onclick="toggleChip(this)">Granola 🌾</div>
+            <div class="chip" onclick="toggleChip(this)">Coconut Flakes 🥥</div>
+            <div class="chip" onclick="toggleChip(this)">DIY Parfait 🎨</div>
+          </div>
+        </div>
+        <button class="btn-primary" style="width:100%;padding:13px;margin-top:8px" onclick="doRegister()">Create Account →</button>
+      </div>
+
+      <!-- ADMIN -->
+      <div id="auth-admin" style="display:none">
+        <div style="background:var(--green-pale);border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:13px;color:var(--green);font-weight:500">🔐 Admin Portal — Restricted Access</div>
+        <div class="form-group"><label>Admin Email</label><input type="email" id="a-email" placeholder="admin@yocafe.com"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="a-pass" placeholder="Admin password"></div>
+        <button class="btn-primary" style="width:100%;padding:13px" onclick="doAdminLogin()">Admin Sign In →</button>
+        <div class="form-divider">or</div>
+        <div class="auth-link"><span onclick="switchAuthTab('login')">← Back to customer login</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CUSTOMER DASHBOARD ═══════════════ -->
+<div id="page-dashboard" class="page">
+  <div class="dash-layout">
+    <div class="sidebar">
+      <div class="sidebar-user">
+        <div class="sb-avatar">👤</div>
+        <h4 id="sb-name">My Account</h4>
+        <p id="sb-email">customer@email.com</p>
+      </div>
+      <div class="sb-nav">
+        <div class="sb-item active" onclick="showPanel('c','overview',this)"><span class="icon">📊</span> Overview</div>
+        <div class="sb-item" onclick="showPanel('c','orders',this)"><span class="icon">📦</span> My Orders</div>
+        <div class="sb-item" onclick="showPanel('c','profile',this)"><span class="icon">👤</span> Profile</div>
+        <div class="sb-item" onclick="showPanel('c','support',this)"><span class="icon">💬</span> Support</div>
+        <div class="sb-item" onclick="showPage('menu')"><span class="icon">🍓</span> Order Again</div>
+        <div class="sb-item" onclick="doLogout()"><span class="icon">🚪</span> Logout</div>
+      </div>
+    </div>
+    <div class="dash-content">
+
+      <div class="dash-panel active" id="c-panel-overview">
+        <div class="dash-header"><h2>Welcome back! 👋</h2><p>Here's a look at your Yo Cafe activity</p></div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-value">3</div><div class="stat-label">Total Orders</div></div>
+          <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-value">1</div><div class="stat-label">Pending</div></div>
+          <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value">2</div><div class="stat-label">Delivered</div></div>
+          <div class="stat-card"><div class="stat-icon">❤️</div><div class="stat-value">3</div><div class="stat-label">Faves</div></div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-head"><h3>Recent Orders</h3></div>
+          <table><thead><tr><th>Order ID</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+            <tr><td>#YC001</td><td>Greek Yogurt, Granola Bowl</td><td>₦4,500</td><td><span class="badge badge-delivered">Delivered</span></td><td>28 May</td></tr>
+            <tr><td>#YC002</td><td>Mango Mocktail x2</td><td>₦3,200</td><td><span class="badge badge-pending">Pending</span></td><td>30 May</td></tr>
+            <tr><td>#YC003</td><td>Coconut Granola, Shots</td><td>₦2,800</td><td><span class="badge badge-delivered">Delivered</span></td><td>25 May</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+
+      <div class="dash-panel" id="c-panel-orders">
+        <div class="dash-header"><h2>My Orders 📦</h2><p>Full order history and tracking</p></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Order ID</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>#YC001</td><td>Greek Yogurt, Granola Bowl</td><td>₦4,500</td><td><span class="badge badge-delivered">Delivered</span></td><td>28 May</td><td><button class="export-btn" onclick="showToast('Reordering ✅','success')">Reorder</button></td></tr>
+            <tr><td>#YC002</td><td>Mango Mocktail x2</td><td>₦3,200</td><td><span class="badge badge-pending">Pending</span></td><td>30 May</td><td><button class="export-btn">Track</button></td></tr>
+            <tr><td>#YC003</td><td>Coconut Granola, Shots</td><td>₦2,800</td><td><span class="badge badge-delivered">Delivered</span></td><td>25 May</td><td><button class="export-btn" onclick="showToast('Reordering ✅','success')">Reorder</button></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+
+      <div class="dash-panel" id="c-panel-profile">
+        <div class="dash-header"><h2>My Profile 👤</h2></div>
+        <div class="profile-card">
+          <div class="profile-banner"></div>
+          <div class="profile-avatar-row">
+            <div class="profile-big-avatar" id="profile-avatar-icon">👤</div>
+            <button class="export-btn" onclick="showToast('Edit mode coming soon ✏️')">Edit Profile ✏️</button>
+          </div>
+          <div class="profile-body">
+            <div class="profile-name" id="prof-display-name">Your Name</div>
+            <div class="profile-handle" id="prof-display-email">you@email.com</div>
+            <div class="profile-stats-row">
+              <div class="profile-stat"><div class="profile-stat-val">3</div><div class="profile-stat-lbl">Orders</div></div>
+              <div class="profile-stat"><div class="profile-stat-val">2</div><div class="profile-stat-lbl">Delivered</div></div>
+              <div class="profile-stat"><div class="profile-stat-val">1</div><div class="profile-stat-lbl">Pending</div></div>
+            </div>
+            <div class="profile-info-grid">
+              <div class="profile-info-item"><label>Phone</label><p id="prof-disp-phone">—</p></div>
+              <div class="profile-info-item"><label>Location</label><p id="prof-disp-location">—</p></div>
+              <div class="profile-info-item"><label>Customer Type</label><p id="prof-disp-type">—</p></div>
+              <div class="profile-info-item"><label>Member Since</label><p id="prof-disp-joined">May 2025</p></div>
+            </div>
+            <div style="margin-top:14px">
+              <label style="font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px">My Preferences</label>
+              <div class="pref-chips" id="prof-disp-prefs" style="margin-top:8px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="edit-profile-section">
+          <h3>Edit Profile</h3>
+          <div class="form-row">
+            <div class="form-group"><label>First Name</label><input type="text" id="ep-fname" placeholder="First name"></div>
+            <div class="form-group"><label>Last Name</label><input type="text" id="ep-lname" placeholder="Last name"></div>
+          </div>
+          <div class="form-group"><label>Email</label><input type="email" id="ep-email" placeholder="your@email.com"></div>
+          <div class="form-group"><label>Phone</label><input type="tel" id="ep-phone" placeholder="080XXXXXXXX"></div>
+          <div class="form-group"><label>Location</label><input type="text" id="ep-location" placeholder="Area in Lagos"></div>
+          <button class="btn-primary" onclick="saveProfile()">Save Changes</button>
+        </div>
+      </div>
+
+      <div class="dash-panel" id="c-panel-support">
+        <div class="dash-header"><h2>Support & Complaints 💬</h2><p>We're here to help</p></div>
+        <div class="form-section" style="max-width:520px">
+          <h3>Send a Message</h3>
+          <div class="form-group"><label>Subject</label><select><option>Order Issue</option><option>Wrong Item Received</option><option>Delayed Delivery</option><option>Payment Issue</option><option>General Feedback</option><option>Other</option></select></div>
+          <div class="form-group"><label>Order ID (if applicable)</label><input type="text" placeholder="#YC001"></div>
+          <div class="form-group"><label>Message</label><textarea rows="5" placeholder="Tell us what happened..." style="width:100%;padding:12px;border:2px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;resize:vertical"></textarea></div>
+          <button class="btn-primary" onclick="showToast('Message sent! We\'ll reply within 24hrs 📩','success')">Send Message</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ ADMIN DASHBOARD ═══════════════ -->
+<div id="page-admin" class="page">
+  <div class="dash-layout">
+    <div class="sidebar">
+      <div class="sidebar-user">
+        <div class="sb-avatar" style="background:#f59e0b">👑</div>
+        <h4>Admin</h4>
+        <p>Yo Cafe HQ</p>
+      </div>
+      <div class="sb-nav">
+        <div class="sb-item active" onclick="showPanel('a','overview',this)"><span class="icon">📊</span> Overview</div>
+        <div class="sb-item" onclick="showPanel('a','orders',this)"><span class="icon">📦</span> Orders</div>
+        <div class="sb-item" onclick="showPanel('a','customers',this)"><span class="icon">👥</span> Customers</div>
+        <div class="sb-item" onclick="showPanel('a','menu',this)"><span class="icon">🍓</span> Menu</div>
+        <div class="sb-item" onclick="showPanel('a','inquiries',this)"><span class="icon">📬</span> Inquiries</div>
+        <div class="sb-item" onclick="doLogout()"><span class="icon">🚪</span> Logout</div>
+      </div>
+    </div>
+    <div class="dash-content">
+
+      <!-- ADMIN OVERVIEW -->
+      <div class="dash-panel active" id="a-panel-overview">
+        <div class="dash-header"><h2>Admin Overview 📊</h2><p>Welcome back, Admin 👑</p></div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-value" id="adm-total">12</div><div class="stat-label">Total Orders</div></div>
+          <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-value" id="adm-pending">4</div><div class="stat-label">Pending</div></div>
+          <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value" id="adm-done">8</div><div class="stat-label">Completed</div></div>
+          <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value">7</div><div class="stat-label">Customers</div></div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div class="revenue-tabs">
+            <button class="rev-tab active" onclick="setRevTab(this,'today')">Today</button>
+            <button class="rev-tab" onclick="setRevTab(this,'week')">This Week</button>
+            <button class="rev-tab" onclick="setRevTab(this,'month')">This Month</button>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap">
+            <div class="stat-card" style="flex:1;min-width:140px"><div class="stat-icon">💰</div><div class="stat-value" id="rev-display">₦54k</div><div class="stat-label" id="rev-label">Revenue Today</div></div>
+            <div class="stat-card" style="flex:1;min-width:140px"><div class="stat-icon">🛒</div><div class="stat-value" id="ord-display">6</div><div class="stat-label" id="ord-label">Orders Today</div></div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-head"><h3>Recent Orders</h3><button class="export-btn" onclick="exportOrders()">⬇ Export CSV</button></div>
+          <table><thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Receipt</th><th>Status</th><th>Update</th></tr></thead>
+          <tbody id="adm-orders-body"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ADMIN ORDERS -->
+      <div class="dash-panel" id="a-panel-orders">
+        <div class="dash-header"><h2>All Orders 📦</h2></div>
+        <div class="table-wrap">
+          <div class="table-head"><h3>Orders</h3><button class="export-btn" onclick="exportOrders()">⬇ Export CSV</button></div>
+          <table><thead><tr><th>ID</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Receipt</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="adm-all-orders-body"></tbody></table>
+        </div>
+      </div>
+
+      <!-- CUSTOMERS -->
+      <div class="dash-panel" id="a-panel-customers">
+        <div class="dash-header"><h2>Customers 👥</h2></div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+          <button class="export-btn" onclick="exportCustomers()">⬇ Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Type</th><th>Joined</th><th>Orders</th></tr></thead>
+          <tbody id="cust-body">
+            <tr><td>Adaeze Obi</td><td>adaeze@email.com</td><td>08011111111</td><td><span class="badge badge-confirmed">Existing</span></td><td>Jan 2025</td><td>5</td></tr>
+            <tr><td>Tunde Bello</td><td>tunde@email.com</td><td>08022222222</td><td><span class="badge badge-pending">New</span></td><td>May 2025</td><td>1</td></tr>
+            <tr><td>Chisom Adaora</td><td>chisom@email.com</td><td>08033333333</td><td><span class="badge badge-confirmed">Existing</span></td><td>Mar 2025</td><td>3</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+
+      <!-- MENU MANAGEMENT -->
+      <div class="dash-panel" id="a-panel-menu">
+        <div class="dash-header"><h2>Menu Management 🍓</h2><p>Toggle item availability — inactive items won't show on the customer menu</p></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Status</th><th>Toggle</th></tr></thead>
+          <tbody id="menu-mgmt-body"></tbody></table>
+        </div>
+      </div>
+
+      <!-- INQUIRIES -->
+      <div class="dash-panel" id="a-panel-inquiries">
+        <div class="dash-header"><h2>Event Inquiries 📬</h2></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Name</th><th>Event / Org</th><th>Type</th><th>Phone</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Emeka K.</td><td>TechFest Lagos</td><td>Event Stand</td><td>08099999999</td><td><span class="badge badge-pending">Pending</span></td></tr>
+            <tr><td>Blessing A.</td><td>Bridal Shower</td><td>Bulk Order</td><td>08088888888</td><td><span class="badge badge-confirmed">Confirmed</span></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let cart = [];
+let currentUser = null;
+let isAdmin = false;
+
+// ── MENU DATA (corrected names + full descriptions) ──
+const menuItems = [
+  {
+    id:1, name:'Classic Parfait', cat:'Parfait', price:2200, emoji:'🍧', active:true,
+    desc:'Layers of creamy yogurt, fresh seasonal fruits, and crunchy granola — assembled fresh in a beautiful glass cup. Every spoonful is a balance of smooth, tart, sweet and crunchy.',
+    health:'Packed with probiotics for gut health, vitamins from fresh fruit, and slow-release energy from granola oats. A wholesome, satisfying meal that fuels without weighing you down.'
+  },
+  {
+    id:2, name:'DIY Parfait Kit', cat:'Parfait', price:3000, emoji:'🎨', active:true,
+    desc:'Everything you need to build your own parfait at home. Comes with our house yogurt, a selection of toppings, fresh fruit, granola, and a little card guiding you through assembly. Great for a fun experience or as a gift.',
+    health:'Same natural ingredients as our in-house parfait — just in your hands. No additives, no preservatives. A creative way to eat well.'
+  },
+  {
+    id:3, name:'Greek Yogurt Bowl', cat:'Yogurt', price:2200, emoji:'🥛', active:true,
+    desc:'Thick, strained Greek yogurt served chilled with a drizzle of raw honey and a choice of fresh fruit topping. Rich, creamy, and filling — a classic done right.',
+    health:'High in protein which supports muscle repair and keeps you full longer. Greek yogurt also contains live cultures that support digestive health and a strong immune system.'
+  },
+  {
+    id:4, name:'Yo Signature Yogurt', cat:'Yogurt', price:1800, emoji:'🍦', active:true,
+    desc:'Our smooth, lightly sweetened house yogurt made fresh in-house. Naturally cultured with a clean, pure flavour. Served chilled and can be topped with any of our fruit or granola options.',
+    health:'Rich in calcium for bone strength, and contains beneficial bacteria that support a healthy gut microbiome. Low in sugar compared to store-bought alternatives.'
+  },
+  {
+    id:5, name:'Original Granola Bowl', cat:'Granola', price:2000, emoji:'🌾', active:true,
+    desc:'House-made granola slow-toasted with oats, mixed nuts, coconut shavings, and a touch of natural honey — served in a bowl with chilled yogurt or your choice of milk base.',
+    health:'A great source of dietary fibre for digestion, healthy fats from nuts, and sustained energy. Naturally sweetened with honey, not refined sugar.'
+  },
+  {
+    id:6, name:'Coconut Granola Bowl', cat:'Granola', price:2200, emoji:'🥥', active:true,
+    desc:'A tropical twist on our granola — toasted with generous coconut flakes, macadamia, and a coconut milk base. Creamy, crunchy, and incredibly satisfying.',
+    health:'Coconut provides medium-chain fatty acids (MCFAs) that the body converts to energy quickly. Paired with oats and nuts, this bowl supports sustained focus and fullness.'
+  },
+  {
+    id:7, name:'Coconut Flakes Cup', cat:'Coconut', price:900, emoji:'🥥', active:true,
+    desc:'Pure toasted coconut flakes served in a little cup — light, crispy, and naturally sweet. A great snack on its own or as a topping add-on to any bowl.',
+    health:'Coconut flakes are a natural source of healthy fats, iron, and manganese. They support thyroid function and give a quick natural energy boost.'
+  },
+  {
+    id:8, name:'Mango Mocktail', cat:'Mocktail', price:1600, emoji:'🥤', active:true,
+    desc:'Fresh mango blended with ginger, a squeeze of lime, and sparkling water. Vibrantly orange, naturally sweet, and incredibly refreshing. Served chilled over ice.',
+    health:'Mango is rich in Vitamin C and antioxidants. Ginger aids digestion and has natural anti-inflammatory properties. Zero alcohol, all flavour.'
+  },
+  {
+    id:9, name:'Zobo Mocktail', cat:'Mocktail', price:1400, emoji:'🌺', active:true,
+    desc:'A refined take on the classic Nigerian zobo — hibiscus flowers steeped with cloves, ginger and citrus peel, lightly sweetened and served chilled with a garnish. Deep red, bold, and beautiful.',
+    health:'Hibiscus is known to support healthy blood pressure, is rich in antioxidants, and contains Vitamin C. A delicious drink that actually loves your body back.'
+  },
+  {
+    id:10, name:'Tropical Cocktail', cat:'Cocktail', price:2500, emoji:'🍹', active:true,
+    desc:'A vibrant blend of tropical fruit juices, premium spirit, and a hint of mint. Served over ice with a fruit garnish. Every sip is a full holiday.',
+    health:'Made with real fruit juice — rich in natural vitamins. Consume responsibly. Contains alcohol.'
+  },
+  {
+    id:11, name:'Cucumber Gin Cocktail', cat:'Cocktail', price:2800, emoji:'🍸', active:true,
+    desc:'Premium gin muddled with fresh cucumber, mint leaves, lime juice, and a splash of tonic water. Clean, cool, and dangerously easy to drink.',
+    health:'Cucumber is 95% water — deeply hydrating. Fresh mint supports digestion. Contains alcohol — please enjoy responsibly.'
+  },
+  {
+    id:12, name:'Wellness Shots', cat:'Shots', price:800, emoji:'🥃', active:true,
+    desc:'A 60ml power shot made from fresh ginger, turmeric root, lemon, and a pinch of black pepper. Fiery, warming, and intensely nutritious. Taken in one go — your daily dose of natural defence.',
+    health:'Ginger and turmeric are two of the most studied anti-inflammatory ingredients in the world. This shot supports immune function, reduces inflammation, aids digestion, and boosts circulation. A daily habit worth starting.'
+  },
+];
+
+const categories = ['All', ...new Set(menuItems.map(i=>i.cat))];
+
+// ── INIT ──
+window.onload = () => {
+  checkHours();
+  renderFeatured();
+  renderMenuPage();
+  renderFilterBar();
+  renderAdminOrders();
+  renderMenuMgmt();
+};
+
+function checkHours(){
+  const h = new Date().getHours();
+  const bar = document.getElementById('status-bar');
+  if(h < 8 || h >= 21){
+    bar.textContent = '🔴 We\'re currently closed. Come back from 8AM!';
+    bar.className = 'status-bar status-closed';
+  }
+}
+
+// ── NAVIGATION ──
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg = document.getElementById('page-'+name);
+  if(pg){ pg.classList.add('active'); window.scrollTo(0,0); }
+  closeMenu();
+}
+
+function scrollToSection(id){
+  showPage('home');
+  setTimeout(()=>{
+    const el = document.getElementById(id);
+    if(el) el.scrollIntoView({behavior:'smooth'});
+  },80);
+}
+
+function navGo(page){ showPage(page); closeMenu(); }
+function navGoSection(id){ scrollToSection(id); closeMenu(); }
+
+function toggleMenu(){
+  const h = document.getElementById('hamburger');
+  const d = document.getElementById('nav-dropdown');
+  h.classList.toggle('open');
+  d.classList.toggle('open');
+}
+function closeMenu(){
+  document.getElementById('hamburger').classList.remove('open');
+  document.getElementById('nav-dropdown').classList.remove('open');
+}
+
+// ── MENU ──
+function renderFeatured(){
+  document.getElementById('featured-items').innerHTML = menuItems.filter(i=>i.active).slice(0,4).map(menuCardHTML).join('');
+}
+
+function renderMenuPage(filter='All'){
+  const items = (filter==='All' ? menuItems : menuItems.filter(i=>i.cat===filter));
+  const active = items.filter(i=>i.active);
+  const inactive = items.filter(i=>!i.active);
+  document.getElementById('menu-page-grid').innerHTML = [...active, ...inactive].map(menuCardHTML).join('');
+}
+
+function menuCardHTML(item){
+  return `<div class="menu-card${item.active?'':' inactive'}" onclick="openItemModal(${item.id})">
+    <div class="menu-img">${item.emoji}</div>
+    <div class="menu-info">
+      <h3>${item.name}</h3>
+      <p class="menu-desc-short">${item.desc.substring(0,70)}...</p>
+      <div class="menu-footer">
+        <span class="price">₦${item.price.toLocaleString()}</span>
+        ${item.active
+          ? `<button class="add-btn" onclick="event.stopPropagation();addToCart(${item.id})">+</button>`
+          : `<span class="unavailable-badge">Unavailable</span>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderFilterBar(){
+  document.getElementById('filter-bar').innerHTML = categories.map((c,i)=>
+    `<button class="filter-btn${i===0?' active':''}" onclick="filterMenu('${c}',this)">${c}</button>`
+  ).join('');
+}
+
+function filterMenu(cat, btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMenuPage(cat);
+}
+
+// ── ITEM MODAL ──
+function openItemModal(id){
+  const item = menuItems.find(i=>i.id===id);
+  if(!item) return;
+  document.getElementById('item-modal-img').textContent = item.emoji;
+  document.getElementById('item-modal-name').textContent = item.name;
+  document.getElementById('item-modal-cat').textContent = item.cat;
+  document.getElementById('item-modal-desc').textContent = item.desc;
+  document.getElementById('item-modal-health').textContent = item.health;
+  document.getElementById('item-modal-price').textContent = '₦'+item.price.toLocaleString();
+  const addBtn = document.getElementById('item-modal-add-btn');
+  if(item.active){
+    addBtn.style.display='block';
+    addBtn.onclick = ()=>{ addToCart(id); closeItemModal(); };
+  } else {
+    addBtn.style.display='none';
+  }
+  document.getElementById('item-modal-overlay').classList.add('open');
+}
+function closeItemModal(e){
+  if(!e || e.target===document.getElementById('item-modal-overlay'))
+    document.getElementById('item-modal-overlay').classList.remove('open');
+}
+
+// ── CART ──
+function addToCart(id){
+  const item = menuItems.find(i=>i.id===id);
+  const existing = cart.find(c=>c.id===id);
+  if(existing) existing.qty++;
+  else cart.push({...item, qty:1});
+  updateCartUI();
+  showToast(`${item.emoji} ${item.name} added!`,'success');
+}
+
+function removeFromCart(id){ cart = cart.filter(c=>c.id!==id); updateCartUI(); }
+
+function changeQty(id, d){
+  const item = cart.find(c=>c.id===id);
+  if(!item) return;
+  item.qty += d;
+  if(item.qty <= 0) removeFromCart(id);
+  else updateCartUI();
+}
+
+function updateCartUI(){
+  const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
+  const count = cart.reduce((s,i)=>s+i.qty,0);
+  document.getElementById('cart-count').textContent = count;
+  const list = document.getElementById('cart-items-list');
+  const footer = document.getElementById('cart-footer');
+  if(cart.length===0){
+    list.innerHTML='<div class="cart-empty"><div style="font-size:44px;margin-bottom:12px">🧺</div><p>Your cart is empty</p></div>';
+    footer.style.display='none';
+  } else {
+    list.innerHTML = cart.map(item=>`
+      <div class="cart-item">
+        <div class="cart-item-img">${item.emoji}</div>
+        <div class="cart-item-info">
+          <h4>${item.name}</h4>
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+            <span class="qty-num">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          <div class="cart-item-price">₦${(item.price*item.qty).toLocaleString()}</div>
+          <span style="font-size:11px;color:var(--gray);cursor:pointer" onclick="removeFromCart(${item.id})">Remove</span>
+        </div>
+      </div>`).join('');
+    document.getElementById('cart-total-price').textContent = '₦'+total.toLocaleString();
+    footer.style.display='block';
+  }
+}
+
+function toggleCart(){
+  document.getElementById('cart-overlay').classList.toggle('open');
+  document.getElementById('cart-drawer').classList.toggle('open');
+}
+
+function goCheckout(){
+  toggleCart();
+  if(!currentUser){ showToast('Please sign in to checkout','error'); showPage('login'); return; }
+  renderCheckoutSummary();
+  showPage('checkout');
+}
+
+function renderCheckoutSummary(){
+  const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
+  document.getElementById('co-items-list').innerHTML = cart.map(i=>
+    `<div class="summary-item"><span>${i.emoji} ${i.name} x${i.qty}</span><span>₦${(i.price*i.qty).toLocaleString()}</span></div>`
+  ).join('');
+  document.getElementById('co-total').textContent = '₦'+total.toLocaleString();
+}
+
+// ── CHECKOUT ──
+function selectPayment(m){
+  document.getElementById('pm-bank').classList.toggle('selected',m==='bank');
+  document.getElementById('pm-wa').classList.toggle('selected',m==='whatsapp');
+  document.getElementById('bank-details').style.display = m==='bank'?'block':'none';
+}
+
+function handleReceipt(input){
+  if(input.files.length>0) document.getElementById('receipt-ok').style.display='block';
+}
+
+async function placeOrder(){
+  const name    = document.getElementById('co-name').value.trim();
+  const phone   = document.getElementById('co-phone').value.trim();
+  const address = document.getElementById('co-address').value.trim();
+  const note    = document.getElementById('co-note').value.trim();
+  if(!name||!phone||!address){ showToast('Please fill in all delivery details','error'); return; }
+  if(cart.length===0){ showToast('Your cart is empty!','error'); return; }
+
+  const ref   = '#YC0'+Math.floor(Math.random()*900+100);
+  const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
+  const itemsPlain = cart.map(i=>`${i.name} x${i.qty} = ₦${(i.price*i.qty).toLocaleString()}`).join('\n');
+
+  document.getElementById('order-ref-num').textContent = ref;
+
+  // ── 1. EMAIL NOTIFICATION TO ADMIN via EmailJS ──
+  if(EMAILJS_PUBLIC_KEY !== 'YOUR_PUBLIC_KEY'){
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_ORDER_TPL, {
+        order_ref:       ref,
+        customer_name:   name,
+        customer_phone:  phone,
+        address:         address,
+        note:            note || 'None',
+        items:           itemsPlain,
+        total:           '₦'+total.toLocaleString(),
+        to_email:        ADMIN_EMAIL,
+      });
+      showToast('Order placed! Admin notified by email 📧','success');
+    } catch(err){
+      console.error('EmailJS error:', err);
+    }
+  }
+
+  // ── 2. WHATSAPP MESSAGE TO ADMIN (opens in new tab) ──
+  const itemsWA = cart.map(i=>`${i.name} x${i.qty} = ₦${(i.price*i.qty).toLocaleString()}`).join('%0A');
+  const waMsg   = `🍃 *NEW ORDER ${ref}* 🍃%0A%0A👤 *Customer:* ${name}%0A📞 *Phone:* ${phone}%0A📍 *Address:* ${address}%0A${note?`📝 *Note:* ${note}%0A`:''}%0A%0A🛒 *Items:*%0A${itemsWA}%0A%0A💰 *Total: ₦${total.toLocaleString()}*%0A%0APlease confirm and process this order!`;
+  window.open(`https://wa.me/2348135793935?text=${waMsg}`, '_blank');
+
+  // ── 3. ADD TO ADMIN ORDERS TABLE ──
+  addToAdminOrders(ref, name, phone, cart.map(i=>i.name).join(', '), '₦'+total.toLocaleString());
+
+  cart = [];
+  updateCartUI();
+  document.getElementById('order-modal').classList.add('open');
+}
+
+function orderViaWA(){
+  const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
+  const items = cart.map(i=>`${i.name} x${i.qty}`).join(', ');
+  const msg = `Hello Yo Cafe! 🌿%0A%0AI'd like to place an order:%0A${items}%0A%0ATotal: ₦${total.toLocaleString()}%0A%0APlease confirm!`;
+  window.open(`https://wa.me/2348135793935?text=${msg}`,'_blank');
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+// ── NEWSLETTER ──
+async function subscribeNewsletter(){
+  const email = document.getElementById('newsletter-email').value.trim();
+  if(!email || !email.includes('@')){ showToast('Please enter a valid email','error'); return; }
+
+  if(EMAILJS_PUBLIC_KEY !== 'YOUR_PUBLIC_KEY'){
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_WELCOME_TPL, {
+        subscriber_email: email,
+        to_email:         email,
+      });
+      showToast(`✅ Check your inbox! Welcome to Yo Cafe 🌿`,'success');
+    } catch(err){
+      console.error('EmailJS error:', err);
+      showToast('Could not send email — please try again','error');
+      return;
+    }
+  } else {
+    // EmailJS not yet configured — show success UI anyway for testing
+    showToast(`✅ ${email} subscribed! (Connect EmailJS to send real emails)`,'success');
+  }
+  document.getElementById('newsletter-email').value='';
+}
+
+// ── AUTH ──
+function switchAuthTab(tab){
+  document.getElementById('auth-login').style.display = tab==='login'?'block':'none';
+  document.getElementById('auth-register').style.display = tab==='register'?'block':'none';
+  document.getElementById('auth-admin').style.display = tab==='admin'?'block':'none';
+  document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));
+  if(tab==='login') document.getElementById('tab-login').classList.add('active');
+  if(tab==='register') document.getElementById('tab-register').classList.add('active');
+}
+
+function doLogin(){
+  const email = document.getElementById('l-email').value.trim();
+  const pw = document.getElementById('l-pass').value;
+  if(!email||!pw){ showToast('Please fill in all fields','error'); return; }
+  currentUser = { name: email.split('@')[0], email, phone:'', location:'' };
+  isAdmin = false;
+  updateNavAuth();
+  updateProfileDisplay();
+  showToast('Welcome back! 👋','success');
+  showPage('dashboard');
+}
+
+function doRegister(){
+  const fname = document.getElementById('r-fname').value.trim();
+  const lname = document.getElementById('r-lname').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  const phone = document.getElementById('r-phone').value.trim();
+  const location = document.getElementById('r-location').value.trim();
+  const ctype = document.querySelector('input[name="ctype"]:checked')?.value || 'new';
+  const source = document.getElementById('r-source').value;
+  if(!fname||!lname||!email||!phone){ showToast('Please fill in all required fields','error'); return; }
+  const prefs = [...document.querySelectorAll('#auth-register .chip.selected')].map(c=>c.textContent);
+  currentUser = { name:fname+' '+lname, fname, lname, email, phone, location, ctype, source, prefs, joined:'May 2025' };
+  isAdmin = false;
+  updateNavAuth();
+  updateProfileDisplay();
+
+  // Add to admin customer list
+  const tbody = document.getElementById('cust-body');
+  if(tbody){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${currentUser.name}</td><td>${email}</td><td>${phone}</td><td><span class="badge badge-${ctype==='new'?'pending':'confirmed'}">${ctype==='new'?'New':'Existing'}</span></td><td>May 2025</td><td>0</td>`;
+    tbody.insertBefore(tr, tbody.firstChild);
+  }
+
+  showToast('Account created! Welcome to Yo Cafe 🌿','success');
+  showPage('dashboard');
+}
+
+function doAdminLogin(){
+  const email = document.getElementById('a-email').value.trim();
+  const pw = document.getElementById('a-pass').value;
+  if(!email||!pw){ showToast('Please fill in all fields','error'); return; }
+  isAdmin = true;
+  currentUser = { name:'Admin', email };
+  updateNavAuth();
+  showToast('Admin signed in 👑','success');
+  showPage('admin');
+}
+
+function doLogout(){
+  currentUser = null; isAdmin = false;
+  document.getElementById('nav-dash-btn').classList.add('hidden');
+  const dropAuth = document.getElementById('drop-auth-area');
+  dropAuth.style.display='flex';
+  showToast('Logged out. See you soon! 👋');
+  showPage('home');
+}
+
+function updateNavAuth(){
+  const dashBtn = document.getElementById('nav-dash-btn');
+  dashBtn.classList.remove('hidden');
+  dashBtn.textContent = isAdmin ? '👑 Admin' : '👤 Dashboard';
+  dashBtn.onclick = ()=>showPage(isAdmin?'admin':'dashboard');
+  document.getElementById('drop-auth-area').style.display='none';
+  if(currentUser){
+    document.getElementById('sb-name').textContent = currentUser.name;
+    document.getElementById('sb-email').textContent = currentUser.email;
+  }
+}
+
+function updateProfileDisplay(){
+  if(!currentUser) return;
+  document.getElementById('prof-display-name').textContent = currentUser.name || 'Your Name';
+  document.getElementById('prof-display-email').textContent = currentUser.email || '';
+  document.getElementById('prof-disp-phone').textContent = currentUser.phone || '—';
+  document.getElementById('prof-disp-location').textContent = currentUser.location || '—';
+  document.getElementById('prof-disp-type').textContent = currentUser.ctype === 'existing' ? 'Existing Customer' : 'New Customer';
+  if(currentUser.fname) document.getElementById('ep-fname').value = currentUser.fname;
+  if(currentUser.lname) document.getElementById('ep-lname').value = currentUser.lname;
+  if(currentUser.email) document.getElementById('ep-email').value = currentUser.email;
+  if(currentUser.phone) document.getElementById('ep-phone').value = currentUser.phone;
+  if(currentUser.location) document.getElementById('ep-location').value = currentUser.location;
+  const prefsEl = document.getElementById('prof-disp-prefs');
+  if(currentUser.prefs && currentUser.prefs.length > 0){
+    prefsEl.innerHTML = currentUser.prefs.map(p=>`<div class="chip selected" style="pointer-events:none">${p}</div>`).join('');
+  }
+}
+
+function saveProfile(){
+  if(!currentUser) return;
+  currentUser.fname = document.getElementById('ep-fname').value;
+  currentUser.lname = document.getElementById('ep-lname').value;
+  currentUser.name = currentUser.fname + ' ' + currentUser.lname;
+  currentUser.email = document.getElementById('ep-email').value;
+  currentUser.phone = document.getElementById('ep-phone').value;
+  currentUser.location = document.getElementById('ep-location').value;
+  updateProfileDisplay();
+  document.getElementById('sb-name').textContent = currentUser.name;
+  showToast('Profile updated! ✅','success');
+}
+
+function toggleChip(el){ el.classList.toggle('selected'); }
+
+// ── PANELS ──
+function showPanel(prefix, name, el){
+  const pg = prefix==='c' ? 'page-dashboard' : 'page-admin';
+  document.querySelectorAll(`#${pg} .dash-panel`).forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll(`#${pg} .sb-item`).forEach(i=>i.classList.remove('active'));
+  const panel = document.getElementById(`${prefix}-panel-${name}`);
+  if(panel) panel.classList.add('active');
+  if(el) el.classList.add('active');
+}
+
+// ── ADMIN ORDERS ──
+let adminOrders = [
+  { id:'#YC007', customer:'Test User', phone:'08100000000', items:'Greek Yogurt, Granola', total:'₦4,500', status:'pending', receipt:false },
+  { id:'#YC008', customer:'Adaeze Obi', phone:'08011111111', items:'Mango Mocktail x2', total:'₦3,200', status:'confirmed', receipt:true },
+  { id:'#YC009', customer:'Tunde Bello', phone:'08022222222', items:'Coconut Granola, Shots', total:'₦2,800', status:'delivered', receipt:true },
+];
+
+function addToAdminOrders(id, customer, phone, items, total){
+  adminOrders.unshift({ id, customer, phone, items, total, status:'pending', receipt:false });
+  renderAdminOrders();
+  document.getElementById('adm-total').textContent = adminOrders.length;
+  document.getElementById('adm-pending').textContent = adminOrders.filter(o=>o.status==='pending').length;
+}
+
+function renderAdminOrders(){
+  const rowHTML = (o) => `
+    <tr>
+      <td>${o.id}</td>
+      <td>${o.customer}</td>
+      <td>${o.items}</td>
+      <td>${o.total}</td>
+      <td>${o.receipt ? '<span class="badge badge-confirmed">✅ Uploaded</span>' : '<span class="badge badge-pending">⏳ None</span>'}</td>
+      <td><span class="badge badge-${o.status}">${o.status.charAt(0).toUpperCase()+o.status.slice(1)}</span></td>
+      <td>
+        <select class="select-status" onchange="updateStatus('${o.id}',this.value)">
+          <option value="pending"${o.status==='pending'?' selected':''}>Pending</option>
+          <option value="confirmed"${o.status==='confirmed'?' selected':''}>Confirmed</option>
+          <option value="delivered"${o.status==='delivered'?' selected':''}>Delivered</option>
+          <option value="done"${o.status==='done'?' selected':''}>Done</option>
+        </select>
+      </td>
+    </tr>`;
+  const fullRowHTML = (o) => `
+    <tr>
+      <td>${o.id}</td>
+      <td>${o.customer}</td>
+      <td>${o.phone||'—'}</td>
+      <td>${o.items}</td>
+      <td>${o.total}</td>
+      <td>${o.receipt ? '<span class="badge badge-confirmed">✅ Yes</span>' : '<span class="badge badge-pending">None</span>'}</td>
+      <td><span class="badge badge-${o.status}">${o.status.charAt(0).toUpperCase()+o.status.slice(1)}</span></td>
+      <td>
+        <select class="select-status" onchange="updateStatus('${o.id}',this.value)">
+          <option value="pending"${o.status==='pending'?' selected':''}>Pending</option>
+          <option value="confirmed"${o.status==='confirmed'?' selected':''}>Confirmed</option>
+          <option value="delivered"${o.status==='delivered'?' selected':''}>Delivered</option>
+          <option value="done"${o.status==='done'?' selected':''}>Done</option>
+        </select>
+      </td>
+    </tr>`;
+  const b1 = document.getElementById('adm-orders-body');
+  const b2 = document.getElementById('adm-all-orders-body');
+  if(b1) b1.innerHTML = adminOrders.map(rowHTML).join('');
+  if(b2) b2.innerHTML = adminOrders.map(fullRowHTML).join('');
+  document.getElementById('adm-total').textContent = adminOrders.length;
+  document.getElementById('adm-pending').textContent = adminOrders.filter(o=>o.status==='pending').length;
+  document.getElementById('adm-done').textContent = adminOrders.filter(o=>o.status==='delivered'||o.status==='done').length;
+}
+
+function updateStatus(id, val){
+  const o = adminOrders.find(x=>x.id===id);
+  if(o){ o.status=val; renderAdminOrders(); showToast(`${id} → ${val} ✅`,'success'); }
+}
+
+// ── MENU MANAGEMENT ──
+function renderMenuMgmt(){
+  const el = document.getElementById('menu-mgmt-body');
+  if(!el) return;
+  el.innerHTML = menuItems.map(item=>`
+    <tr>
+      <td style="display:flex;align-items:center;gap:10px">${item.emoji} ${item.name}</td>
+      <td>${item.cat}</td>
+      <td>₦${item.price.toLocaleString()}</td>
+      <td><span class="badge badge-${item.active?'active':'inactive'}" id="status-badge-${item.id}">${item.active?'Active':'Inactive'}</span></td>
+      <td><button class="toggle-active ${item.active?'on':'off'}" id="toggle-btn-${item.id}" onclick="toggleMenuItem(${item.id})">${item.active?'Set Inactive':'Set Active'}</button></td>
+    </tr>`).join('');
+}
+
+function toggleMenuItem(id){
+  const item = menuItems.find(i=>i.id===id);
+  if(!item) return;
+  item.active = !item.active;
+  renderMenuMgmt();
+  renderMenuPage();
+  renderFeatured();
+  showToast(`${item.name} is now ${item.active?'Active':'Inactive'}`, item.active?'success':'error');
+}
+
+// ── REVENUE TABS ──
+const revData = {
+  today:{ rev:'₦54,000', orders:'6', rl:'Revenue Today', ol:'Orders Today' },
+  week:{ rev:'₦312,500', orders:'38', rl:'Revenue This Week', ol:'Orders This Week' },
+  month:{ rev:'₦1.2M', orders:'164', rl:'Revenue This Month', ol:'Orders This Month' },
+};
+function setRevTab(btn, key){
+  document.querySelectorAll('.rev-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const d = revData[key];
+  document.getElementById('rev-display').textContent = d.rev;
+  document.getElementById('ord-display').textContent = d.orders;
+  document.getElementById('rev-label').textContent = d.rl;
+  document.getElementById('ord-label').textContent = d.ol;
+}
+
+// ── EXPORT ──
+function exportOrders(){
+  const csv = ['ID,Customer,Phone,Items,Total,Status',...adminOrders.map(o=>`${o.id},${o.customer},${o.phone||''},${o.items},${o.total},${o.status}`)].join('\n');
+  dlCSV(csv,'yo-cafe-orders.csv');
+}
+function exportCustomers(){
+  const csv = 'Name,Email,Phone,Type\nAdaeze Obi,adaeze@email.com,08011111111,Existing\nTunde Bello,tunde@email.com,08022222222,New';
+  dlCSV(csv,'yo-cafe-customers.csv');
+}
+function dlCSV(csv, name){
+  const a = document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=name; a.click();
+  showToast('CSV exported! ✅','success');
+}
+
+// ── TOAST ──
+function showToast(msg, type=''){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show'+(type?' '+type:'');
+  setTimeout(()=>{ t.className='toast'; },3200);
+}
+</script>
+</body>
+</html>
